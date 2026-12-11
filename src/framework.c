@@ -4149,20 +4149,21 @@ _QBAFramework_change_info(QBAFrameworkObject *self, QBAFrameworkObject *other, P
 
         // Update modified_strength_arguments, added_arguments and removed_arguments
         if (self_contains_argument && other_contains_argument) {
-            PyObject *self_initial_strength = PyDict_GetItem(self->initial_strengths, argument);
+            PyObject *self_initial_strength = PyDict_GetItemWithError(self->initial_strengths, argument); // Borrowed reference
             if (self_initial_strength == NULL) {
+                if (!PyErr_Occurred())
+                    PyErr_SetString(PyExc_KeyError, "argument has no initial strength");
                 Py_DECREF(tuple); Py_DECREF(iterator);
                 return NULL;
             }
-            PyObject *other_initial_strength = PyDict_GetItem(other->initial_strengths, argument);
+            PyObject *other_initial_strength = PyDict_GetItemWithError(other->initial_strengths, argument); // Borrowed reference
             if (other_initial_strength == NULL) {
+                if (!PyErr_Occurred())
+                    PyErr_SetString(PyExc_KeyError, "argument has no initial strength");
                 Py_DECREF(tuple); Py_DECREF(iterator);
-                Py_DECREF(self_initial_strength);
                 return NULL;
             }
             int equal_strength = PyObject_RichCompareBool(self_initial_strength, other_initial_strength, Py_EQ);
-            Py_DECREF(self_initial_strength);
-            Py_DECREF(other_initial_strength);
             if (equal_strength < 0) {
                 Py_DECREF(tuple); Py_DECREF(iterator);
                 return NULL;
@@ -4431,7 +4432,9 @@ QBAFramework_change_info(QBAFrameworkObject *self, PyObject *args, PyObject *kwd
     Py_DECREF(iterator);
     Py_DECREF(self_arguments_union_other_arguments);
 
-    return _QBAFramework_change_info(self, (QBAFrameworkObject *)other, set);
+    PyObject *result = _QBAFramework_change_info(self, (QBAFrameworkObject *)other, set);
+    Py_DECREF(set);
+    return result;
 }
 
 /**
