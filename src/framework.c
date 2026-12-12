@@ -1400,7 +1400,7 @@ QBAFramework_attackedBy(QBAFrameworkObject *self, PyObject *args, PyObject *kwds
         return NULL;
     }
 
-    return _QBAFARelations_patients(self->attack_relations, attacker);
+    return _QBAFARelations_patients((QBAFARelationsObject *)self->attack_relations, attacker);
 }
 
 /**
@@ -1432,7 +1432,7 @@ QBAFramework_attackersOf(QBAFrameworkObject *self, PyObject *args, PyObject *kwd
         return NULL;
     }
 
-    return _QBAFARelations_agents(self->attack_relations, attacked);
+    return _QBAFARelations_agents((QBAFARelationsObject *)self->attack_relations, attacked);
 }
 
 /**
@@ -1464,7 +1464,7 @@ QBAFramework_supportedBy(QBAFrameworkObject *self, PyObject *args, PyObject *kwd
         return NULL;
     }
 
-    return _QBAFARelations_patients(self->support_relations, supporter);
+    return _QBAFARelations_patients((QBAFARelationsObject *)self->support_relations, supporter);
 }
 
 /**
@@ -1496,7 +1496,7 @@ QBAFramework_supportersOf(QBAFrameworkObject *self, PyObject *args, PyObject *kw
         return NULL;
     }
 
-    return _QBAFARelations_agents(self->support_relations, supported);
+    return _QBAFARelations_agents((QBAFARelationsObject *)self->support_relations, supported);
 }
 
 /**
@@ -2860,7 +2860,7 @@ _QBAFramework_isSSIExplanation(QBAFrameworkObject *self, QBAFrameworkObject *oth
         return -1;
     }
 
-    if (!_QBAFramework_isacyclic(reversal)) {
+    if (!_QBAFramework_isacyclic((QBAFrameworkObject *)reversal)) {
         PyErr_WarnEx(PyExc_Warning, "Acyclic reversal of a QBAF was found when checking if it was a SSI Explanation. "
                                     "False was returned instead.", 1);
         Py_DECREF(reversal);
@@ -2895,7 +2895,7 @@ _QBAFramework_isCSIExplanation(QBAFrameworkObject *self, QBAFrameworkObject *oth
         return -1;
     }
 
-    if (!_QBAFramework_isacyclic(reversal)) {
+    if (!_QBAFramework_isacyclic((QBAFrameworkObject *)reversal)) {
         PyErr_WarnEx(PyExc_Warning, "Acyclic reversal of a QBAF was found when checking if it was a CSI Explanation. "
                                     "False was returned instead.", 1);
         Py_DECREF(reversal);
@@ -4149,20 +4149,21 @@ _QBAFramework_change_info(QBAFrameworkObject *self, QBAFrameworkObject *other, P
 
         // Update modified_strength_arguments, added_arguments and removed_arguments
         if (self_contains_argument && other_contains_argument) {
-            PyObject *self_initial_strength = PyDict_GetItem(self->initial_strengths, argument);
+            PyObject *self_initial_strength = PyDict_GetItemWithError(self->initial_strengths, argument); // Borrowed reference
             if (self_initial_strength == NULL) {
+                if (!PyErr_Occurred())
+                    PyErr_SetString(PyExc_KeyError, "argument has no initial strength");
                 Py_DECREF(tuple); Py_DECREF(iterator);
                 return NULL;
             }
-            PyObject *other_initial_strength = PyDict_GetItem(other->initial_strengths, argument);
+            PyObject *other_initial_strength = PyDict_GetItemWithError(other->initial_strengths, argument); // Borrowed reference
             if (other_initial_strength == NULL) {
+                if (!PyErr_Occurred())
+                    PyErr_SetString(PyExc_KeyError, "argument has no initial strength");
                 Py_DECREF(tuple); Py_DECREF(iterator);
-                Py_DECREF(self_initial_strength);
                 return NULL;
             }
             int equal_strength = PyObject_RichCompareBool(self_initial_strength, other_initial_strength, Py_EQ);
-            Py_DECREF(self_initial_strength);
-            Py_DECREF(other_initial_strength);
             if (equal_strength < 0) {
                 Py_DECREF(tuple); Py_DECREF(iterator);
                 return NULL;
@@ -4431,7 +4432,9 @@ QBAFramework_change_info(QBAFrameworkObject *self, PyObject *args, PyObject *kwd
     Py_DECREF(iterator);
     Py_DECREF(self_arguments_union_other_arguments);
 
-    return _QBAFramework_change_info(self, other, set);
+    PyObject *result = _QBAFramework_change_info(self, (QBAFrameworkObject *)other, set);
+    Py_DECREF(set);
+    return result;
 }
 
 /**
