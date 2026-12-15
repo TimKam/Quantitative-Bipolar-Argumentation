@@ -551,8 +551,8 @@ QBAFramework_init(QBAFrameworkObject *self, PyObject *args, PyObject *kwds)
             self->semantics = STR_EULERBASEDTOP_MODEL;
             self->aggregation_function = top;
             self->influence_function = euler_based;
-            self->min_strength = -DBL_MAX;
-            self->max_strength = DBL_MAX;
+            self->min_strength = -1;
+            self->max_strength = 1;
         }
         else if (streq(semantics, STR_EULERBASED_MODEL)) {
             self->semantics = STR_EULERBASED_MODEL;
