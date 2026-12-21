@@ -21,7 +21,7 @@ def test_init_semantics():
     QBAFramework(args, initial_strengths, att, supp, semantics="basic_model")
     QBAFramework(args, initial_strengths, att, supp, semantics="QuadraticEnergy_model")
     QBAFramework(args, initial_strengths, att, supp, semantics="SquaredDFQuAD_model")
-    QBAFramework(args, initial_strengths, att, supp, semantics="EulerBasedTop_model")
+    QBAFramework(args,[0.1, 0.1, 0.5], att, supp, semantics="EulerBasedTop_model")
     QBAFramework(args, initial_strengths, att, supp, semantics="EulerBased_model")
     QBAFramework(args,[0.1, 0.1, 0.5], att, supp, semantics="DFQuAD_model")
     with pytest.raises(ValueError):
@@ -108,6 +108,18 @@ def test_init_maxmin_strengths_DFQuAD():
         qbf.modify_initial_strength('a', 5)
     with pytest.raises(ValueError):
         qbf.modify_initial_strength('a', -5)
+
+def test_init_maxmin_strengths_EulerBasedTop():
+    args,initial_strengths,att,supp = ['a', 'b', 'c'], [0.1, 0.1, 0.5], [('a', 'c')], [('a', 'b')]
+    qbf = QBAFramework(args,initial_strengths, att, supp, semantics="EulerBasedTop_model")
+    assert qbf.min_strength == -1
+    assert qbf.max_strength == 1
+    with pytest.raises(ValueError):
+        QBAFramework(args, [0.1, 0.1, 5], att, supp, semantics="EulerBasedTop_model")
+    with pytest.raises(ValueError):
+        qbf.add_argument('e', 5)
+    with pytest.raises(ValueError):
+        qbf.modify_initial_strength('a', 5)
 
 # TEST SEMANTICS
 
